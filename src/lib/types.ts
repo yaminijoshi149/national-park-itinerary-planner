@@ -13,12 +13,12 @@ export type Park = {
 
 export type TripRequest = {
   parkCode: string;
-  startDate: string;
-  endDate: string;
-  travelers: number;
-  budget: "budget" | "moderate" | "premium";
+  numberOfDays: number;
+  travelSeason: string;
+  budget: "budget" | "moderate" | "luxury";
   interests: string[];
-  pace: "relaxed" | "balanced" | "active";
+  pace: "relaxed" | "balanced" | "packed";
+  groupType: "solo" | "couple" | "family" | "friends";
 };
 
 export type ActivityRecommendation = {
@@ -30,16 +30,15 @@ export type ActivityRecommendation = {
 };
 
 export type BudgetBreakdown = {
-  lodging: number;
-  food: number;
-  activities: number;
-  transportation: number;
-  total: number;
+  lodging: string;
+  food: string;
+  activities: string;
+  transportation: string;
+  totalEstimate: string;
 };
 
 export type DayPlan = {
   day: number;
-  date: string;
   title: string;
   summary: string;
   activities: ActivityRecommendation[];
@@ -49,7 +48,9 @@ export type TripPlan = {
   park: Park;
   request: TripRequest;
   overview: string;
+  bestTimeToVisit: string;
+  recommendedActivities: ActivityRecommendation[];
   days: DayPlan[];
   budget: BudgetBreakdown;
-  packingTips: string[];
+  travelTips: string[];
 };
