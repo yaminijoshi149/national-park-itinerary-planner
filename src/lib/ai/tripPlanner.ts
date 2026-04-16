@@ -109,10 +109,12 @@ function buildDayPlans(request: TripRequest, activities: ActivityRecommendation[
   });
 }
 
-export async function generateTripPlan(request: TripRequest): Promise<TripPlan> {
+export async function generateTripPlan(
+  request: TripRequest,
+  parks = fallbackParks,
+): Promise<TripPlan> {
   const park =
-    fallbackParks.find((fallbackPark) => fallbackPark.code === request.parkCode) ??
-    fallbackParks[0];
+    parks.find((availablePark) => availablePark.code === request.parkCode) ?? fallbackParks[0];
   const recommendedActivities = buildActivities(request.interests);
 
   return {

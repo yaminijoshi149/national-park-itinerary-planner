@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { ErrorState } from "@/components/ErrorState";
 import { Hero } from "@/components/Hero";
@@ -9,7 +9,7 @@ import { ParkSelector } from "@/components/ParkSelector";
 import { TripPlanResults } from "@/components/TripPlanResults";
 import { TripPreferenceForm } from "@/components/TripPreferenceForm";
 import { generateTripPlan } from "@/lib/ai/tripPlanner";
-import type { Park, TripPlan, TripRequest } from "@/lib/types";
+import type { Park, ParksResponse, ParksSource, TripPlan, TripRequest } from "@/lib/types";
 
 const initialRequest: TripRequest = {
   parkCode: "yell",
@@ -22,19 +22,74 @@ const initialRequest: TripRequest = {
 };
 
 type PlannerExperienceProps = {
-  parks: Park[];
+  initialParks: Park[];
 };
 
-export function PlannerExperience({ parks }: PlannerExperienceProps) {
+export function PlannerExperience({ initialParks }: PlannerExperienceProps) {
+  const [parks, setParks] = useState<Park[]>(initialParks);
+  const [parksSource, setParksSource] = useState<ParksSource>("fallback");
+  const [isLoadingParks, setIsLoadingParks] = useState(true);
   const [request, setRequest] = useState<TripRequest>(initialRequest);
   const [plan, setPlan] = useState<TripPlan | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const selectedPark = useMemo(
-    () => parks.find((park) => park.code === request.parkCode) ?? parks[0],
-    [parks, request.parkCode],
+    () => parks.find((park) => park.code === request.parkCode) ?? parks[0] ?? initialParks[0],
+    [initialParks, parks, request.parkCode],
   );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadParks() {
+      setIsLoadingParks(true);
+
+      try {
+        const response = await fetch("/api/parks");
+
+        if (!response.ok) {
+          throw new Error("Unable to load parks.");
+        }
+
+        const data = (await response.json()) as ParksResponse;
+        const nextParks = data.parks.length > 0 ? data.parks : initialParks;
+
+        if (!isMounted) {
+          return;
+        }
+
+        setParks(nextParks);
+        setParksSource(data.source);
+        setRequest((currentRequest) => {
+          const currentParkExists = nextParks.some(
+            (park) => park.code === currentRequest.parkCode,
+          );
+
+          return currentParkExists
+            ? currentRequest
+            : { ...currentRequest, parkCode: nextParks[0].code };
+        });
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setParks(initialParks);
+        setParksSource("fallback");
+      } finally {
+        if (isMounted) {
+          setIsLoadingParks(false);
+        }
+      }
+    }
+
+    loadParks();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [initialParks]);
 
   const handleGeneratePlan = async () => {
     setIsLoading(true);
@@ -42,7 +97,7 @@ export function PlannerExperience({ parks }: PlannerExperienceProps) {
 
     try {
       await new Promise((resolve) => setTimeout(resolve, 650));
-      const generatedPlan = await generateTripPlan(request);
+      const generatedPlan = await generateTripPlan(request, parks);
       setPlan(generatedPlan);
     } catch {
       setError("Planner could not create a mock itinerary. Please try again.");
@@ -54,6 +109,15 @@ export function PlannerExperience({ parks }: PlannerExperienceProps) {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:px-8">
       <Hero featuredPark={selectedPark} />
+      <div className="rounded-lg border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-700 shadow-sm">
+        {isLoadingParks ? (
+          <span>Loading park options...</span>
+        ) : parksSource === "nps" ? (
+          <span>Using live National Park Service park data.</span>
+        ) : (
+          <span>Using reliable fallback park data while live park data is unavailable.</span>
+        )}
+      </div>
       <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
         <div className="space-y-6">
           <ParkSelector

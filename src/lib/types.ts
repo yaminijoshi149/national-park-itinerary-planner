@@ -1,14 +1,31 @@
 export type Park = {
   id: string;
   code: string;
+  parkCode: string;
   name: string;
   fullName: string;
+  location: string;
   description: string;
   states: string[];
+  designation: string;
   latitude?: number;
   longitude?: number;
   imageUrl?: string;
+  url?: string;
   officialUrl?: string;
+  directionsUrl?: string;
+  weatherInfo?: string;
+  highlights?: string[];
+  activities?: string[];
+  entranceFees?: string[];
+  operatingHours?: string[];
+};
+
+export type ParksSource = "nps" | "fallback";
+
+export type ParksResponse = {
+  parks: Park[];
+  source: ParksSource;
 };
 
 export type TripRequest = {
